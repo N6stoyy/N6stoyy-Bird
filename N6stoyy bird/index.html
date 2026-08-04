@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>N6stoyy Bird</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #0a0e17;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            max-width: 450px;
+            max-height: 700px;
+            background: radial-gradient(ellipse at center, #1a2a3a, #0a0e17);
+            border-radius: 20px;
+            border: 2px solid #ff6600;
+            box-shadow: 0 0 50px rgba(255, 102, 0, 0.15);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #0a0e17;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 14, 23, 0.92);
+            z-index: 10;
+            gap: 8px;
+            padding: 20px;
+        }
+
+        #startScreen h1 {
+            font-size: 42px;
+            background: linear-gradient(45deg, #ff6600, #ffaa00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 40px rgba(255, 102, 0, 0.3);
+            letter-spacing: 2px;
+        }
+
+        #startScreen .subtitle { color: #888; font-size: 14px; }
+        #startScreen .bird-preview {
+            font-size: 70px;
+            animation: float 2s ease-in-out infinite;
+            filter: drop-shadow(0 0 30px rgba(255, 102, 0, 0.3));
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        #startScreen input {
+            width: 60%;
+            padding: 10px 18px;
+            font-size: 16px;
+            border: 2px solid #ff6600;
+            border-radius: 30px;
+            background: rgba(0,0,0,0.5);
+            color: #fff;
+            text-align: center;
+            outline: none;
+            transition: 0.3s;
+            margin-top: 8px;
+        }
+
+        #startScreen input:focus {
+            border-color: #ffaa00;
+            box-shadow: 0 0 20px rgba(255, 102, 0, 0.2);
+        }
+
+        .btn-start {
+            padding: 14px 50px;
+            font-size: 20px;
+            font-weight: bold;
+            background: linear-gradient(45deg, #ff6600, #ffaa00);
+            border: none;
+            border-radius: 50px;
+            color: #0a0e17;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 0 30px rgba(255, 102, 0, 0.3);
+            margin-top: 12px;
+        }
+
+        .btn-start:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 50px rgba(255, 102, 0, 0.5);
+        }
+        .btn-start:active { transform: scale(0.95); }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            z-index: 5;
+            pointer-events: none;
+            color: #fff;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        #hud .score { color: #ffaa00; text-shadow: 0 0 20px rgba(255, 170, 0, 0.3); }
+        #hud .best { color: #666; text-shadow: 0 0 20px rgba(255, 170, 0, 0.1); }
+
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 14, 23, 0.92);
+            z-index: 10;
+            gap: 6px;
+            padding: 20px;
+        }
+
+        #gameOverScreen .title { font-size: 40px; color: #ff4444; text-shadow: 0 0 30px rgba(255, 68, 68, 0.3); }
+        #gameOverScreen .stats { color: #aaa; font-size: 18px; }
+        #gameOverScreen .stats span { color: #ffaa00; font-weight: bold; }
+
+        @media (max-width: 600px) {
+            #startScreen h1 { font-size: 28px; }
+            #startScreen input { width: 80%; font-size: 14px; }
+            .btn-start { font-size: 16px; padding: 12px 30px; }
+            #hud { font-size: 14px; gap: 20px; top: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="gameContainer">
+
+    <div id="startScreen">
+        <h1>🐦 N6stoyy Bird</h1>
+        <div class="bird-preview">🐦</div>
+        <div class="subtitle">Введи имя своего N6stoyy</div>
+        <input type="text" id="playerNameInput" placeholder="Имя N6stoyy..." maxlength="12" value="N6stoyy">
+        <button class="btn-start" id="startBtn">🪶 ЛЕТЕТЬ!</button>
+        <div style="color:#555; font-size:11px; margin-top:2px;">🖱 Клик / Тап / Пробел — взмах крыльями</div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="hud">
+        <div class="score">⭐ <span id="scoreDisplay">0</span></div>
+        <div class="best">🏆 <span id="bestDisplay">0</span></div>
+    </div>
+
+    <div id="gameOverScreen">
+        <div class="title">💀</div>
+        <div class="stats">⭐ <span id="finalScore">0</span></div>
+        <div class="stats">🏆 Лучший: <span id="finalBest">0</span></div>
+        <button class="btn-start" id="restartBtn" style="margin-top:8px;">🔄 Снова</button>
+        <button class="btn-start" id="menuBtn" style="margin-top:4px; background: #333; color:#fff;">🏠 Меню</button>
+    </div>
+
+</div>
+
+<script>
+    // ============================================================
+    //  N6STOYY BIRD — МЕДЛЕННОЕ ПАДЕНИЕ (ГРАВИТАЦИЯ 0.2)
+    // ============================================================
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+        const container = document.getElementById('gameContainer');
+        const rect = container.getBoundingClientRect();
+        canvas.width = rect.width * 0.98;
+        canvas.height = rect.height * 0.98;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    // ===== МЕДЛЕННОЕ ПАДЕНИЕ =====
+    const GRAVITY = 0.2;          // ОЧЕНЬ МЕДЛЕННО
+    const JUMP_POWER = -6.5;      // МЯГКИЙ ПРЫЖОК
+    const PIPE_WIDTH = 50;
+    const PIPE_GAP = 160;
+    const PIPE_SPEED = 1.2;
+    const PLAYER_SIZE = 28;
+
+    let state = {
+        playerName: 'N6stoyy',
+        score: 0,
+        bestScore: 0,
+        gameRunning: false,
+        gameOver: false,
+        started: false,
+        pipes: [],
+        frame: 0,
+        flapTimer: 0
+    };
+
+    const player = {
+        x: 0,
+        y: 0,
+        vy: 0,
+        size: PLAYER_SIZE,
+        rotation: 0,
+        wingUp: true
+    };
+
+    const startScreen = document.getElementById('startScreen');
+    const gameOverScreen = document.getElementById('gameOverScreen');
+    const playerNameInput = document.getElementById('playerNameInput');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const menuBtn = document.getElementById('menuBtn');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const bestDisplay = document.getElementById('bestDisplay');
+    const finalScore = document.getElementById('finalScore');
+    const finalBest = document.getElementById('finalBest');
+
+    function loadBestScore() {
+        try {
+            const data = localStorage.getItem('n6stoyy_bird_best');
+            if (data) state.bestScore = parseInt(data) || 0;
+        } catch(e) {}
+        bestDisplay.textContent = state.bestScore;
+    }
+
+    function saveBestScore() {
+        try {
+            localStorage.setItem('n6stoyy_bird_best', String(state.bestScore));
+        } catch(e) {}
+    }
+
+    function initGame() {
+        const centerY = canvas.height / 2;
+        player.x = canvas.width * 0.25;
+        player.y = centerY;
+        player.vy = 0;
+        player.rotation = 0;
+        state.score = 0;
+        state.pipes = [];
+        state.frame = 0;
+        state.flapTimer = 0;
+        state.gameOver = false;
+        state.gameRunning = false;
+        state.started = false;
+        updateUI();
+
+        for (let i = 0; i < 3; i++) {
+            const x = canvas.width + i * (PIPE_WIDTH + 250);
+            addPipe(x);
+        }
+    }
+
+    function addPipe(x) {
+        const gapY = 120 + Math.random() * (canvas.height - 280);
+        state.pipes.push({
+            x: x,
+            gapY: gapY,
+            passed: false,
+            width: PIPE_WIDTH,
+            gap: PIPE_GAP
+        });
+    }
+
+    function startGameplay() {
+        if (state.gameOver) return;
+        if (!state.started) {
+            state.started = true;
+            state.gameRunning = true;
+            player.vy = -2.5;
+        }
+    }
+
+    function jump() {
+        if (!state.gameRunning || state.gameOver) return;
+        player.vy = JUMP_POWER;
+        state.flapTimer = 8;
+        player.wingUp = !player.wingUp;
+    }
+
+    function update() {
+        if (state.gameOver) return;
+
+        if (!state.started) {
+            const centerY = canvas.height / 2;
+            player.y += (centerY - player.y) * 0.05;
+            player.vy = 0;
+            player.rotation = 0;
+            return;
+        }
+
+        if (!state.gameRunning) return;
+
+        state.frame++;
+
+        // МЕДЛЕННОЕ ПАДЕНИЕ
+        player.vy += GRAVITY;
+        player.y += player.vy;
+
+        if (player.vy < 0) {
+            player.rotation = Math.min(0.3, player.rotation - 0.02);
+        } else {
+            player.rotation = Math.max(-0.5, player.rotation + 0.02);
+        }
+
+        if (state.flapTimer > 0) state.flapTimer--;
+
+        // НЕТ СМЕРТИ ОТ ЗЕМЛИ
+        const groundY = canvas.height - player.size / 2;
+        if (player.y > groundY) {
+            player.y = groundY;
+            player.vy = 0;
+        }
+
+        if (player.y < -player.size) {
+            player.y = -player.size;
+            player.vy = 0;
+        }
+
+        // Трубы
+        for (let i = state.pipes.length - 1; i >= 0; i--) {
+            const pipe = state.pipes[i];
+            pipe.x -= PIPE_SPEED;
+
+            if (!pipe.passed && pipe.x + pipe.width < player.x) {
+                pipe.passed = true;
+                state.score++;
+                updateUI();
+            }
+
+            if (pipe.x + pipe.width < -50) {
+                state.pipes.splice(i, 1);
+                const lastPipe = state.pipes[state.pipes.length - 1];
+                if (lastPipe) {
+                    addPipe(lastPipe.x + PIPE_WIDTH + 250 + Math.random() * 80);
+                }
+            }
+
+            // СМЕРТЬ ТОЛЬКО ОТ СТОЛКНОВЕНИЯ С ТРУБОЙ
+            const px = player.x - player.size/2;
+            const py = player.y - player.size/2;
+            const size = player.size;
+
+            const topPipeY = pipe.gapY - pipe.gap/2;
+            const bottomPipeY = pipe.gapY + pipe.gap/2;
+
+            if (px < pipe.x + pipe.width && px + size > pipe.x) {
+                if (py < topPipeY || py + size > bottomPipeY) {
+                    gameOver();
+                    return;
+                }
+            }
+        }
+    }
+
+    function gameOver() {
+        state.gameRunning = false;
+        state.gameOver = true;
+        if (state.score > state.bestScore) {
+            state.bestScore = state.score;
+            saveBestScore();
+        }
+        finalScore.textContent = state.score;
+        finalBest.textContent = state.bestScore;
+        gameOverScreen.style.display = 'flex';
+    }
+
+    function draw() {
+        const W = canvas.width;
+        const H = canvas.height;
+
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#0a0e17');
+        grad.addColorStop(0.4, '#1a1a2e');
+        grad.addColorStop(0.6, '#1a2a3a');
+        grad.addColorStop(1, '#0a0e17');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        for (let i = 0; i < 60; i++) {
+            const x = (i * 137 + 23) % W;
+            const y = (i * 251 + 47) % H;
+            const size = 0.5 + (i % 3) * 0.5;
+            const alpha = 0.2 + (i % 5) * 0.1;
+            ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Трубы
+        for (const pipe of state.pipes) {
+            const x = pipe.x;
+            const gapY = pipe.gapY;
+            const gap = pipe.gap;
+            const width = pipe.width;
+
+            const topGrad = ctx.createLinearGradient(x, 0, x + width, 0);
+            topGrad.addColorStop(0, '#ff6600');
+            topGrad.addColorStop(0.5, '#ffaa00');
+            topGrad.addColorStop(1, '#ff6600');
+            ctx.fillStyle = topGrad;
+            ctx.shadowColor = '#ff6600';
+            ctx.shadowBlur = 15;
+            ctx.fillRect(x, 0, width, gapY - gap/2);
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = '#ffaa00';
+            ctx.shadowColor = '#ffaa00';
+            ctx.shadowBlur = 10;
+            ctx.fillRect(x - 6, gapY - gap/2 - 18, width + 12, 18);
+            ctx.shadowBlur = 0;
+
+            const botGrad = ctx.createLinearGradient(x, 0, x + width, 0);
+            botGrad.addColorStop(0, '#ff6600');
+            botGrad.addColorStop(0.5, '#ffaa00');
+            botGrad.addColorStop(1, '#ff6600');
+            ctx.fillStyle = botGrad;
+            ctx.shadowColor = '#ff6600';
+            ctx.shadowBlur = 15;
+            ctx.fillRect(x, gapY + gap/2, width, H - gapY - gap/2);
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = '#ffaa00';
+            ctx.shadowColor = '#ffaa00';
+            ctx.shadowBlur = 10;
+            ctx.fillRect(x - 6, gapY + gap/2, width + 12, 18);
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = 'rgba(255,170,0,0.05)';
+            ctx.fillRect(x + 4, 0, width - 8, H);
+        }
+
+        // Игрок
+        const px = player.x;
+        const py = player.y;
+        const size = player.size;
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(player.rotation);
+
+        ctx.shadowColor = '#ffaa00';
+        ctx.shadowBlur = 30;
+
+        const bodyGrad = ctx.createRadialGradient(-size/4, -size/4, 0, 0, 0, size);
+        bodyGrad.addColorStop(0, '#ffcc44');
+        bodyGrad.addColorStop(0.5, '#ffaa00');
+        bodyGrad.addColorStop(1, '#cc6600');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, size/2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        const wingSize = size * 0.6;
+        const wingY = state.flapTimer > 0 ? -wingSize * 0.3 : wingSize * 0.2;
+        ctx.fillStyle = '#ff8800';
+        ctx.beginPath();
+        ctx.ellipse(-wingSize * 0.3, wingY, wingSize, wingSize * 0.4, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fff';
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(-4, -3, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(5, -3, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0a0e17';
+        ctx.beginPath();
+        ctx.arc(-5, -1, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(4, -1, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.beginPath();
+        ctx.arc(-3, -5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(6, -5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ff6600';
+        ctx.beginPath();
+        ctx.moveTo(size/2, 2);
+        ctx.lineTo(size/2 + 8, 0);
+        ctx.lineTo(size/2, -2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.restore();
+
+        if (!state.started && !state.gameOver) {
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.font = 'bold 18px Arial';
+            ctx.textAlign = 'center';
+            ctx.shadowColor = '#ffaa00';
+            ctx.shadowBlur = 20;
+            ctx.fillText('🖱 Нажми Enter / Клик', W/2, H - 30);
+            ctx.shadowBlur = 0;
+        }
+    }
+
+    function updateUI() {
+        scoreDisplay.textContent = state.score;
+        bestDisplay.textContent = state.bestScore;
+    }
+
+    let animId = null;
+
+    function gameLoop() {
+        update();
+        draw();
+        animId = requestAnimationFrame(gameLoop);
+    }
+
+    function startGame() {
+        const name = playerNameInput.value.trim() || 'N6stoyy';
+        state.playerName = name;
+        startScreen.style.display = 'none';
+        gameOverScreen.style.display = 'none';
+        loadBestScore();
+        initGame();
+        if (animId) cancelAnimationFrame(animId);
+        gameLoop();
+    }
+
+    startBtn.addEventListener('click', startGame);
+    playerNameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') startGame();
+    });
+
+    restartBtn.addEventListener('click', () => {
+        gameOverScreen.style.display = 'none';
+        startGame();
+    });
+
+    menuBtn.addEventListener('click', () => {
+        state.gameRunning = false;
+        gameOverScreen.style.display = 'none';
+        startScreen.style.display = 'flex';
+        if (animId) cancelAnimationFrame(animId);
+    });
+
+    function handleAction(e) {
+        if (e) e.preventDefault();
+
+        if (state.gameOver) {
+            if (gameOverScreen.style.display === 'flex') {
+                gameOverScreen.style.display = 'none';
+                startGame();
+                return;
+            }
+        }
+
+        if (!state.started && !state.gameOver) {
+            startGameplay();
+            return;
+        }
+
+        if (state.gameRunning && !state.gameOver) {
+            jump();
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Space' || e.key === 'Enter') {
+            e.preventDefault();
+            handleAction(e);
+        }
+    });
+
+    canvas.addEventListener('click', handleAction);
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        handleAction(e);
+    }, { passive: false });
+
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('button') || e.target.closest('input')) return;
+        if (!state.started && !state.gameOver) {
+            handleAction(e);
+        }
+    });
+
+    loadBestScore();
+    initGame();
+    draw();
+
+    document.addEventListener('contextmenu', e => e.preventDefault());
+</script>
+</body>
+</html>
